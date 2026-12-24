@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>錯字大亂戰</title>
+<meta name="claude:search" content="A cartoon top-down arena shooter for learning English, with Chinese instructions. Players pick one of three original heroes, move and shoot letter monsters, and answer English questions on vocabulary, grammar, everyday phrases and short reading to reload. Bright cobalt and yellow with thick outlines. Also: English quiz game, action quiz, arena brawler, vocabulary game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light;--blue:#2348d6;--deep:#16309c;--ink:#1a1433;--sun:#ffd35c;--pink:#ff3f7d;--white:#fff;--ok:#0c7a55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--blue);color:#fff;font:16px/1.55 "Baloo 2","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:900;line-height:1.15;margin:0}h1{font-size:clamp(32px,5vw,46px)}h2{font-size:28px}h3{font-size:19px}p{margin:0}
+button{font:inherit;font-weight:800;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:12px;min-height:46px;padding:6px 16px;cursor:pointer;box-shadow:0 4px 0 var(--ink);touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button:focus-visible{outline:3px solid #fff;outline-offset:3px}button:disabled{cursor:default}
+.big{background:var(--pink);color:#fff;font-size:21px;padding:10px 32px}
+.wrap{max-width:1040px;margin:auto;padding:22px max(16px,3vw)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+<style>
+header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.frame{border:4px solid var(--ink);border-radius:20px;background:var(--deep);overflow:hidden;box-shadow:0 8px 0 var(--ink)}
+.hud{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:10px 16px;border-bottom:4px solid var(--ink)}
+.bar{flex:1 1 130px;height:22px;border:3px solid var(--ink);border-radius:8px;background:#0d1f69;overflow:hidden}.bar i{display:block;height:100%;background:#3ee08f}
+.ammo{display:flex;gap:4px}.ammo i{width:15px;height:22px;border:3px solid var(--ink);border-radius:5px;background:#0d1f69}.ammo i.on{background:var(--sun)}
+.stage{display:grid;background:var(--sun)}.stage>*{grid-area:1/1}canvas{display:block;width:100%;align-self:center;touch-action:none}
+.panel{color:var(--ink);background:var(--sun);padding:clamp(18px,3.5vw,36px)}
+.heroes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 22px}
+.heroes button{padding:8px;text-align:center;font-weight:600;line-height:1.35;background:#fff3cb}.heroes b{display:block;font-size:20px}.heroes canvas{max-width:150px;margin:auto}
+[aria-pressed=true]{background:var(--pink)!important;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 22px}
+.quiz{background:rgba(26,20,51,.72);display:grid;align-items:center;padding:14px}
+.card{background:#fff;color:var(--ink);border:4px solid var(--ink);border-radius:16px;padding:clamp(16px,3vw,26px);width:100%;max-width:760px;margin:auto}
+.card .tag{color:var(--deep);font-weight:800}.pass{background:#fff3cb;padding:12px 14px;border-radius:10px;margin:8px 0;font-size:18px;font-weight:600}
+.ask{font-size:20px;font-weight:600;line-height:1.4;margin:8px 0 14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}.opts button{text-align:start;font-weight:600;font-size:17px;line-height:1.3}
+.opts .y{background:#c9f5df;border-color:var(--ok)}.opts .n{background:#ffd9e4;text-decoration:line-through}
+.why{margin:16px 0 12px}
+.pad{display:flex;gap:12px;padding:12px 16px;border-top:4px solid var(--ink)}.pad button{flex:1}.pad .ready{background:var(--pink);color:#fff}
+.miss{list-style:none;padding:0;margin:14px 0 20px;display:grid;gap:10px}.miss li{background:#fff3cb;border-radius:10px;padding:12px 14px}
+.note{margin-top:18px;font-size:14px;color:#dfe6ff}
+@media(max-width:480px){.heroes{gap:8px}.heroes button{font-size:14px;padding:6px 4px}}
+</style>
+<header><h1>錯字大亂戰</h1><p>答對英文題，補滿彈藥，清掉入侵的錯字怪！</p></header>
+<div class="frame">
+ <div class="hud" id="hud" hidden><span id="wave"></span><div class="bar" role="img" aria-label="生命值"><i id="hp"></i></div><div class="ammo" id="ammo"></div><button id="pause">暫停</button></div>
+ <div class="stage"><canvas id="cv" width="960" height="560" aria-label="競技場" hidden></canvas><div id="ui"></div></div>
+ <div class="pad" id="pad" hidden><button id="fire">攻擊</button><button id="sup">大招</button></div>
+</div>
+<p class="note">角色、場景與題目皆為原創。電腦：WASD 或方向鍵移動，空白鍵攻擊，E 放大招，也可以用滑鼠點擊瞄準。手機：在場地上拖曳移動。攻擊會自動瞄準最近的怪物。</p>
+</div>
+<script>
+{
+// [類型, 主題, 短文, 題目, [正解, 其他選項...], 解析]
+const Q=[
+['v','運動','','Our goalkeeper made an incredible save and ___ the other team from scoring.',['prevented','persuaded','allowed','reminded'],'prevent A from V-ing：阻止 A 做某事。'],
+['v','科學','','Scientists ___ that the animal lives only in deep water, but they need more proof.',['suspect','celebrate','apologize','forbid'],'suspect 在這裡是「猜想、認為可能」。but they need more proof 表示還沒證實。'],
+['v','科技','','I need Wi-Fi to ___ this app to the latest version.',['update','invent','publish','translate'],'update A to the latest version：把 A 更新到最新版本。'],
+['v','美食','','This soup tastes ___. Could you pass me the salt?',['bland','salty','burnt','raw'],'bland 是「清淡無味的」，所以才需要加鹽。'],
+['v','旅行','','Our first flight was delayed, so we missed our ___ flight to Rome.',['connecting','direct','previous','empty'],'connecting flight 是「轉機的班機」。direct flight 是直飛，就不需要轉機。'],
+['v','音樂','','The band had to ___ the concert because the singer was ill. It will now be held in May.',['postpone','cancel','perform','attend'],'後面說改到五月，所以是延期 postpone，不是取消 cancel。'],
+['v','環境','','The city is trying to ___ plastic waste by charging for shopping bags.',['reduce','increase','collect','design'],'by charging for bags 是手段，目的是減少垃圾。'],
+['v','校園','','She gave such a ___ speech that even the judges were in tears.',['moving','boring','brief','formal'],'moving 當形容詞是「感人的」。in tears 是「流著淚」。'],
+['v','生活','','I know you are busy, but could you ___ me ten minutes?',['spare','spend','borrow','cost'],'spare 人 時間：撥出時間給某人。spend 的用法是人 spend 時間 V-ing。'],
+['v','生活','','The instructions were so ___ that nobody could put the shelf together.',['confusing','confused','clear','helpful'],'說明書「令人困惑」用 confusing；人「感到困惑」才用 confused。'],
+['g','運動','','By the time we got to the stadium, the game ___.',['had already started','has already started','already starts','will already start'],'抵達是過去的事，比賽更早開始，所以用過去完成式 had p.p.。'],
+['g','科技','','The robot ___ by a group of students last year won first prize.',['built','building','was built','which built'],'句子已有動詞 won。built by… 是由 which was built 簡化來的分詞片語。'],
+['g','生活','',"I'd rather ___ home than go out in this rain.",['stay','to stay','staying','stayed'],'would rather＋原形動詞＋than＋原形動詞。'],
+['g','美食','','Neither my parents nor my brother ___ how to cook.',['knows','know','knowing','are knowing'],'neither A nor B 的動詞跟著較近的 B，也就是 my brother。'],
+['g','旅行','','Do you know what time ___?',['the museum opens','does the museum open','opens the museum','is the museum open'],'間接問句：疑問詞＋主詞＋動詞，不倒裝。'],
+['g','健康','','If I ___ you, I would ask another doctor.',['were','am','will be','have been'],'與現在事實相反的假設，be 動詞用 were。'],
+['g','旅行','','She suggested ___ the bus because parking is expensive.',['taking','to take','takes','took'],'suggest 後面接 V-ing，不接 to V。'],
+['g','生活','','This is the café ___ we first met.',['where','which','what','who'],'we first met 已是完整句子，缺的是表示地點的關係副詞 where。'],
+['g','科技','','My laptop needs ___. The screen is cracked.',['repairing','to repair','repaired','repair it'],'物＋need＋V-ing 帶有被動意思，等於 needs to be repaired。'],
+['g','音樂','','The more you practice, ___ you will become.',['the more confident','more confident','the most confident','the confident more'],'the 比較級…, the 比較級…：越……就越……。'],
+['d','校園','','"I totally bombed my math test." What does the speaker mean?',['I did terribly on it.','I got a perfect score.','I finished it early.','I forgot to take it.'],'bomb a test 是口語的「考砸了」。'],
+['d','表演','','Your friend is about to go on stage. You say, "Break a leg!" What do you mean?',['Good luck!','Be careful on the stairs!','Take a rest!','Hurry up!'],'Break a leg! 是演出前祝人好運的說法。'],
+['d','生活','','A: Do you mind if I open the window?\nB: ___ It is hot in here.',['Not at all.','Yes, I do.','No, thanks.',"You're welcome."],'mind 是「介意」，所以同意時要說 Not at all（一點也不介意）。'],
+['d','美食','',"A: We're ordering pizza. Are you in?\nB: ___",['Count me in!',"It's in the oven.","I'm in the kitchen.",'I came in yesterday.'],'Are you in? 是問「要不要加入」。Count me in! 是「算我一份」。'],
+['d','校園','','"I\'m on the fence about joining the club." What does the speaker mean?',["I haven't decided yet.","I can't wait to join.",'I left the club.','I am waiting outside.'],'on the fence 是「猶豫不決」。'],
+['d','生活','','A: I am so sorry. I broke your mug.\nB: ___ It was old anyway.',["Don't worry about it.",'It serves you right.','With pleasure.',"I'd love to."],'It was old anyway 表示不在意。It serves you right 是「你活該」。'],
+['d','社交','','"Something came up. Can I take a rain check?" What does the speaker want?',['To do it another time.','To check the weather.','To pay the bill.','To borrow an umbrella.'],'take a rain check 是「改天再約」。something came up 是「臨時有事」。'],
+['d','生活','','"Sorry, it slipped my mind." What happened?',['The speaker forgot.','The speaker fell down.','The speaker changed jobs.','The speaker got angry.'],'slip one\'s mind 是「一時忘了」。'],
+['d','音樂','','"That new song is really growing on me." What does the speaker mean?',['I like it more and more.','It is getting too loud.','It makes me feel old.','I am tired of it.'],'grow on 人：越來越喜歡。'],
+['d','社交','','"How come you didn\'t reply?" Which question means the same?',["Why didn't you reply?",'How did you reply?','When will you reply?','Who replied to you?'],'How come 等於 Why，但後面接直述句語序，不倒裝。'],
+['r','運動','Pool hours: 8 a.m. to 9 p.m. Closed every Monday for cleaning. On public holidays, the pool opens two hours later than usual.','A public holiday falls on a Friday. When does the pool open?',['At 10 a.m.','At 8 a.m.','At 6 a.m.','It stays closed.'],'平常 8 點開門，假日 two hours later than usual，所以是 10 點。只有星期一不開放。'],
+['r','科學','An octopus has three hearts. Two send blood to the gills, while the third sends it to the rest of the body. When an octopus swims, the third heart stops beating. That is one reason it often prefers to crawl.','Why does an octopus often prefer to crawl?',['Swimming is hard on its body.','It cannot see well in water.','It has only two hearts.','Crawling is faster than swimming.'],'That 指前一句：游泳時第三顆心臟會停止跳動，對身體負擔較大。'],
+['r','美食','The burger was juicy and the fries were hot. Then again, I had fifty minutes at the table to dream about them.','What was the writer unhappy about?',['The long wait.','The cold fries.','The high price.','The small table.'],'作者沒有直說，而是用幽默的語氣抱怨等了五十分鐘。'],
+['r','運動','Hi Mia, I booked the court for 4, not 5, because the later time was taken. Could you bring the rackets? I will get the balls. Leo','What does Leo ask Mia to do?',['Bring the rackets.','Buy some balls.','Book the court.','Come at 5 o\'clock.'],'Could you bring the rackets? 是請求。球由 Leo 準備，場地也已訂好。'],
+['r','科學','Many people believe that goldfish forget everything after three seconds. Studies, however, have shown that they can remember things for months.','What is the main idea?',['Goldfish remember better than people think.','Goldfish forget things in three seconds.','Goldfish are smarter than people.','Goldfish live for only a few months.'],'however 後面才是作者的重點，用來推翻前面的迷思。'],
+['r','娛樂','Movie tickets: $200 each. Buy two and get the third at half price! This offer is not valid on weekends.','Three friends go on Saturday. How much do they pay in total?',['$600','$500','$400','$300'],'not valid on weekends 表示週末不適用優惠，所以是 200 × 3 = 600。'],
+['r','運動','When the final whistle blew, Jay threw his gloves on the ground and walked straight past his teammates without a word.','How did Jay probably feel?',['Upset.','Proud.','Relaxed.','Curious.'],'丟手套、不發一語走過隊友，都是從動作看出情緒的線索。'],
+['r','科技',"The library's new robot does not lend books. It rolls between the shelves at night, scanning labels to find books that have been put in the wrong place.","What is the robot's job?",['To find misplaced books.','To lend books at night.','To clean the shelves.','To print new labels.'],'misplaced 等於 put in the wrong place，這是常見的換句話說。'],
+['r','文化',"Kim's mother speaks Korean to her, and her father speaks French. Her parents speak English to each other. Kim switches between all three, sometimes in the same sentence.",'What can we infer about Kim?',['She is comfortable using three languages.','She dislikes speaking English.','She is a language teacher.','She often misunderstands her parents.'],'能在同一句話中切換三種語言，表示她使用起來很自在。'],
+['r','健康','Screen light is often blamed for poor sleep. Some researchers think that what we do on our phones matters more: an exciting game or an upsetting message can keep the brain awake, whatever the light.','What would these researchers most likely suggest?',['Avoid exciting activities before bed.','Make the screen as bright as possible.','Buy a larger phone.','Play games to fall asleep.'],'冒號後面解釋了重點：影響睡眠的是「做什麼」，不只是光線。']];
+const TOP={all:'全部混合',v:'單字',g:'文法',d:'生活用語',r:'短文閱讀',miss:'錯題場'};
+const H=[{n:'Kuri',d:'小熊貓：近距離三連栗子',c:'#e8602c'},{n:'Crumb',d:'烤麵包機：遠射，可穿透',c:'#8fd6ea'},{n:'Bloop',d:'章魚：墨水球範圍爆炸',c:'#b45cf0'}];
+const BOOK=['#e2483d','#1fa38a','#3a6cf0'],INK='#1a1433',KEY='typo-arena-v1',$=i=>document.getElementById(i),cv=$('cv'),x=cv.getContext('2d'),ui=$('ui');
+let S={hero:0,top:'all',miss:{},right:0,wins:0},G=null,keys={},joy=null,held=false,last=0,guard=0;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>');
+const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pool=()=>Q.map((q,i)=>i).filter(i=>S.top==='all'||(S.top==='miss'?S.miss[i]:Q[i][0]===S.top));
+/* ---------- drawing ---------- */
+const P=(c,f,w=4)=>{c.fillStyle=f;c.fill();if(w){c.lineWidth=w;c.strokeStyle=INK;c.stroke()}};
+const O=(c,a,b,r,f,w,ry)=>{c.beginPath();c.ellipse(a,b,r,ry||r,0,0,7);P(c,f,w)};
+const R=(c,a,b,w,h,r,f,l)=>{c.beginPath();c.roundRect(a,b,w,h,r);P(c,f,l)};
+const eyes=(c,a,b,g,r,l=0)=>{for(const s of[-1,1]){O(c,a+s*g,b,r,'#fff',2.5);O(c,a+s*g+l*r*.35,b+1,r*.5,INK,0)}};
+function hero(c,k,a,b,s,l,t){
+ c.save();c.translate(a,b);c.scale(s,s);c.lineJoin='round';
+ O(c,0,30,24,'rgba(26,20,51,.25)',0,8);const w=Math.sin(t*12)*4;
+ if(k===0){
+  c.beginPath();c.moveTo(-l*14,18);c.quadraticCurveTo(-l*46,22,-l*40,-8);c.quadraticCurveTo(-l*26,-10,-l*10,8);P(c,'#c9481b');
+  O(c,-9,28+w/2,7,'#4a2016',3,5);O(c,9,28-w/2,7,'#4a2016',3,5);O(c,0,14,17,'#4a2016');
+  for(const s of[-1,1]){O(c,s*19,-22,9,'#e8602c');O(c,s*19,-22,4,'#fff',0)}
+  O(c,0,-7,26,'#e8602c',4,22);O(c,-15,1,9,'#fff',0,8);O(c,15,1,9,'#fff',0,8);O(c,0,4,10,'#fff',0,8);
+  eyes(c,l*2,-8,10,6,l);O(c,l*2,1,4,INK,0,3);R(c,-25,-23,50,9,4,'#1fa38a',3);
+ }else if(k===1){
+  R(c,-16,20+w/2,10,12,3,'#556',3);R(c,6,20-w/2,10,12,3,'#556',3);
+  R(c,-17,-34-Math.abs(w),14,22,5,'#e7a34b',3);R(c,3,-34+Math.abs(w)/2,14,22,5,'#e7a34b',3);
+  R(c,-28,-20,56,43,12,'#8fd6ea');R(c,-28,12,56,11,5,'#4f9fc0',3);eyes(c,l*3,-5,11,8,l);
+  c.beginPath();c.arc(l*3,5,5,.2,2.9);c.lineWidth=3;c.stroke();R(c,-l*28-4,-10,8,16,3,'#ff3f7d',3);
+ }else{
+  for(let i=-2;i<3;i++){c.beginPath();c.moveTo(i*9-5,8);c.quadraticCurveTo(i*13,24,i*13+Math.sin(t*9+i)*4,32);c.lineWidth=13;c.lineCap='round';c.strokeStyle=INK;c.stroke();c.lineWidth=7;c.strokeStyle='#b45cf0';c.stroke()}
+  O(c,0,-8,27,'#b45cf0',4,25);O(c,-l*13,-20,6,'#e0b3ff',0,4);eyes(c,l*3,-6,10,8,l);
+  O(c,l*3,8,4,INK,0);c.beginPath();c.moveTo(-20,-25);c.lineTo(0,-46);c.lineTo(20,-25);c.closePath();P(c,'#ffd35c');O(c,0,-46,5,'#ff3f7d',3);
+ }c.restore()}
+function foe(c,e,t){
+ const r=e.r,w=Math.sin(t*10+e.p)*4;c.save();c.translate(e.x,e.y);O(c,0,r+5,r,'rgba(26,20,51,.25)',0,6);
+ O(c,-r*.45,r+w/2,r*.28,INK,0);O(c,r*.45,r-w/2,r*.28,INK,0);c.rotate(Math.sin(t*5+e.p)*.07);
+ R(c,-r,-r,r*2,r*2,r*.3,e.hit>0?'#fff':e.boss?'#ff3f7d':e.gun?'#3fd0c9':'#fff7e2');
+ c.fillStyle=e.boss?'#fff':INK;c.font=`800 ${r*1.05}px "Baloo 2",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(e.ch,0,r*.42);
+ eyes(c,0,-r*.42,r*.4,r*.24,0);c.lineWidth=4;c.beginPath();c.moveTo(-r*.75,-r*.85);c.lineTo(-r*.15,-r*.62);c.moveTo(r*.75,-r*.85);c.lineTo(r*.15,-r*.62);c.stroke();c.restore();
+ R(c,e.x-r,e.y-r-17,r*2,9,3,INK,0);R(c,e.x-r+2,e.y-r-15,Math.max(0,(r*2-4)*e.hp/e.max),5,2,'#ff3f7d',0)}
+function draw(){
+ if(!G)return;const{W,H:h,p,t}=G;
+ x.fillStyle='#ffd35c';x.fillRect(0,0,W,h);x.fillStyle='#ffc941';for(let i=0;i<W/60;i++)for(let j=0;j<h/60;j++)if((i+j)%2)x.fillRect(i*60,j*60,60,60);
+ for(const b of G.box){R(x,b.x+3,b.y+9,b.w,b.h,8,'rgba(26,20,51,.25)',0);const n=3,q=b.h/n;for(let i=n-1;i>=0;i--){R(x,b.x+(i%2?5:0),b.y+i*q,b.w-(i%2?5:0),q,6,BOOK[(i+b.k)%3]);R(x,b.x+b.w-16,b.y+i*q+5,14,q-10,2,'#fff7e2',0)}}
+ for(const o of G.fx){x.globalAlpha=Math.max(0,o.l/o.m);O(x,o.x,o.y,o.r*(1.2-o.l/o.m*.6),o.c,0);x.globalAlpha=1}
+ for(const s of G.sh)O(x,s.x,s.y,s.r,s.c,3);
+ [...G.en,p].sort((a,b)=>a.y-b.y).forEach(o=>{if(o===p){if(p.inv>0&&(t*14|0)%2)x.globalAlpha=.45;hero(x,G.k,p.x,p.y,.8,p.l,p.mv?t:0);x.globalAlpha=1}else foe(x,o,t)});
+ if(G.msg>0){x.font=`900 ${W>700?54:40}px "Noto Sans TC","Baloo 2",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineWidth=12;x.lineJoin='round';x.strokeStyle=INK;const m=G.wave===3?'魔王來了！':`第 ${G.wave} 波`;x.strokeText(m,W/2,h*.3);x.fillStyle='#fff';x.fillText(m,W/2,h*.3)}
+ if(joy){x.globalAlpha=.4;O(x,joy.x,joy.y,46,'#fff',3);O(x,joy.x+joy.dx*30,joy.y+joy.dy*30,20,'#ff3f7d',3);x.globalAlpha=1}}
+/* ---------- match ---------- */
+function begin(){
+ const nar=$('ui').clientWidth<600,W=nar?540:960,h=nar?640:560,b=(a,c,w,z,k)=>({x:a*W,y:c*h,w,h:z,k});
+ G={W,H:h,k:S.hero,mode:'play',t:0,wave:0,msg:0,en:[],sh:[],fx:[],box:[b(.2,.24,90,66,0),b(.64,.22,90,66,1),b(.16,.64,90,66,2),b(.68,.66,90,66,0)],
+ p:{x:W/2,y:h*.6,r:20,hp:100,am:4,cd:0,sup:0,inv:0,l:1,mv:false},q:mix(pool()),n:0,ok:0,bad:[],cur:null};
+ keys={};joy=null;held=false;wave();show()}
+function wave(){
+ G.wave++;G.msg=1.8;const n=[4,6,5][G.wave-1],L=mix('aeiouthsrncl'.split(''));
+ for(let i=0;i<n;i++){const s=i%4,u=.15+Math.random()*.7,gun=G.wave>1&&i%3===0;
+  G.en.push({x:s===0?-30:s===1?G.W+30:u*G.W,y:s===2?-30:s===3?G.H+30:u*G.H,r:21,hp:42,max:42,sp:gun?44:62+Math.random()*16,gun,ch:L[i],cd:2+Math.random()*2,hit:0,p:i,sd:i%2?1:-1})}
+ if(G.wave===3)G.en.push({x:G.W/2,y:-50,r:46,hp:230,max:230,sp:36,gun:true,boss:true,ch:'?!',cd:2.5,hit:0,p:9,sd:1})}
+function solid(o){for(const b of G.box){const a=Math.max(b.x,Math.min(o.x,b.x+b.w)),c=Math.max(b.y,Math.min(o.y,b.y+b.h)),dx=o.x-a,dy=o.y-c,d=Math.hypot(dx,dy);
+ if(d<o.r){if(d>.01){o.x=a+dx/d*o.r;o.y=c+dy/d*o.r}else o.y=b.y+b.h+o.r;return true}}return false}
+const inBox=o=>G.box.some(b=>o.x>b.x&&o.x<b.x+b.w&&o.y>b.y&&o.y<b.y+b.h);
+const near=()=>G.en.reduce((a,e)=>{const d=Math.hypot(e.x-G.p.x,e.y-G.p.y);return d<a.d?{d,e}:a},{d:1e9}).e;
+const pop=(a,b,r,c)=>G.fx.push({x:a,y:b,r,c,l:.35,m:.35});
+function shoot(at){
+ const p=G.p;if(G.mode!=='play'||p.cd>0||p.am<1)return;const e=at||near();if(!e)return;
+ const a=Math.atan2(e.y-p.y,e.x-p.x);p.l=Math.cos(a)<0?-1:1;p.cd=.38;p.am--;
+ const add=(g,v,r,l,dm,o)=>G.sh.push({x:p.x,y:p.y,vx:Math.cos(g)*v,vy:Math.sin(g)*v,r,l,dm,c:H[G.k].c,had:[],...o});
+ if(G.k===0)for(const s of[-.2,0,.2])add(a+s,520,8,.62,11,{c:'#8a4a22'});
+ if(G.k===1)add(a,680,11,1.3,23,{th:1,c:'#e7a34b'});
+ if(G.k===2)add(a,430,13,.95,20,{bl:78});
+ hud()}
+function sup(){const p=G&&G.p;if(!p||G.mode!=='play'||p.sup<3)return;p.sup=0;p.inv=1;pop(p.x,p.y,230,H[G.k].c);
+ for(const e of G.en){const d=Math.hypot(e.x-p.x,e.y-p.y);if(d<250){hurt(e,48);if(!e.boss){e.x+=(e.x-p.x)/(d||1)*70;e.y+=(e.y-p.y)/(d||1)*70}}}hud()}
+const hurt=(e,d)=>{e.hp-=d;e.hit=.09;if(e.hp<=0)pop(e.x,e.y,e.r*1.7,'#fff')};
+function ouch(d){const p=G.p;if(p.inv>0)return;p.hp-=d;p.inv=.8;pop(p.x,p.y,34,'#ff3f7d');hud()}
+function step(dt){
+ const p=G.p;G.t+=dt;G.msg-=dt;p.cd-=dt;p.inv-=dt;
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ if(joy){dx=joy.dx;dy=joy.dy}const m=Math.hypot(dx,dy);p.mv=m>.15;
+ if(p.mv){const v=205/Math.max(1,m);p.x+=dx*v*dt;p.y+=dy*v*dt;if(Math.abs(dx)>.1)p.l=dx<0?-1:1}
+ p.x=Math.max(22,Math.min(G.W-22,p.x));p.y=Math.max(30,Math.min(G.H-28,p.y));solid(p);
+ if(keys[' ']||held)shoot();
+ for(const e of G.en){e.hit-=dt;e.cd-=dt;const a=p.x-e.x,b=p.y-e.y,d=Math.hypot(a,b)||1,keep=e.gun&&!e.boss&&d<210?0:1;
+  let vx=a/d*keep,vy=b/d*keep;if(e.st>0){e.st-=dt;[vx,vy]=[-b/d*e.sd,a/d*e.sd]}
+  e.x+=vx*e.sp*dt;e.y+=vy*e.sp*dt;if(solid(e)&&!(e.st>0)){e.st=.7}
+  for(const o of G.en)if(o!==e){const g=e.x-o.x,i=e.y-o.y,j=Math.hypot(g,i)||1,k=e.r+o.r-j;if(k>0&&!e.boss){e.x+=g/j*k*.5;e.y+=i/j*k*.5}}
+  if(d<e.r+p.r)ouch(e.boss?14:8);
+  if(e.gun&&e.cd<0&&d<430){e.cd=e.boss?2.3:3.2;const g=Math.atan2(b,a);for(const s of e.boss?[-.35,0,.35]:[0])G.sh.push({x:e.x,y:e.y,vx:Math.cos(g+s)*190,vy:Math.sin(g+s)*190,r:9,l:2.6,foe:1,c:'#ff3f7d'})}}
+ for(const s of G.sh){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;let hit=false;if(inBox(s))hit=true;
+  if(s.foe){if(Math.hypot(s.x-p.x,s.y-p.y)<s.r+p.r-3){ouch(8);hit=true}}
+  else for(const e of G.en)if(e.hp>0&&!s.had.includes(e.p)&&Math.hypot(s.x-e.x,s.y-e.y)<s.r+e.r){s.had.push(e.p);if(!s.bl)hurt(e,s.dm);if(!s.th){hit=true;break}}
+  if(hit||s.l<=0){s.l=0;if(s.bl){pop(s.x,s.y,s.bl,'#b45cf0');for(const e of G.en)if(Math.hypot(s.x-e.x,s.y-e.y)<s.bl+e.r*.5)hurt(e,s.dm)}}}
+ G.sh=G.sh.filter(s=>s.l>0);G.en=G.en.filter(e=>e.hp>0);G.fx.forEach(o=>o.l-=dt);G.fx=G.fx.filter(o=>o.l>0);
+ if(p.hp<=0)return end(false);
+ if(!G.en.length){if(G.wave===3)return end(true);wave();hud()}
+ if(p.am<1&&!G.sh.some(s=>!s.foe))ask()}
+/* ---------- questions ---------- */
+function ask(){if(!G.q.length)G.q=mix(pool().length?pool():Q.map((q,i)=>i));const i=G.q.shift();G.cur={i,o:mix([0,1,2,3]),pick:null};G.mode='quiz';keys={};joy=null;held=false;guard=performance.now()+350;show()}
+function answer(n){const c=G.cur;if(!c||c.pick!==null||performance.now()<guard)return;c.pick=n;G.n++;const p=G.p;
+ if(n===0){G.ok++;S.right++;p.am=4;p.hp=Math.min(100,p.hp+8);p.sup=Math.min(3,p.sup+1);if(!G.bad.includes(c.i))delete S.miss[c.i]}
+ else{p.am=2;S.miss[c.i]=1;if(!G.bad.includes(c.i))G.bad.push(c.i);G.q.splice(3,0,c.i)}
+ save();show();$('go').focus({preventScroll:true})}
+function resume(){G.mode='play';G.p.inv=Math.max(G.p.inv,.8);show()}
+function end(w){G.mode='end';G.win=w;if(w)S.wins++;save();show()}
+/* ---------- screens ---------- */
+function hud(){if(!G)return;const p=G.p;$('wave').textContent=`第 ${G.wave}/3 波`;$('hp').style.width=Math.max(0,p.hp)+'%';$('ammo').innerHTML=[0,1,2,3].map(i=>`<i class="${i<p.am?'on':''}"></i>`).join('');$('sup').textContent=p.sup<3?`大招 ${p.sup}/3`:'放大招！';$('sup').className=p.sup<3?'':'ready'}
+function menu(){
+ const n=Object.keys(S.miss).length;if(S.top==='miss'&&!n)S.top='all';
+ ui.className='panel';ui.innerHTML=`<h2>選一位隊員</h2><div class="heroes">${H.map((o,i)=>`<button data-h="${i}" aria-pressed="${S.hero===i}"><canvas width="220" height="190"></canvas><b>${o.n}</b>${o.d}</button>`).join('')}</div>
+ <h3>選擇題型</h3><div class="row">${Object.entries(TOP).map(([k,v])=>`<button data-t="${k}" aria-pressed="${S.top===k}" ${k==='miss'&&!n?'disabled':''}>${v}${k==='miss'?` ${n} 題`:''}</button>`).join('')}</div>
+ <button class="big" data-a="start">開打</button><p style="margin-top:14px">累計答對 ${S.right} 題，獲勝 ${S.wins} 場</p>`;
+ ui.querySelectorAll('canvas').forEach((c,i)=>hero(c.getContext('2d'),i,110,105,2,1,0))}
+function show(){
+ const m=G?G.mode:'menu',on=!!G&&m!=='end';cv.hidden=!on;$('hud').hidden=!on;$('pad').hidden=!on;ui.hidden=m==='play';$('pause').disabled=$('fire').disabled=$('sup').disabled=m!=='play';
+ if(on&&(cv.width!==G.W||cv.height!==G.H)){cv.width=G.W;cv.height=G.H}
+ if(m==='menu')return menu();hud();draw();
+ if(m==='pause'){ui.className='quiz';ui.innerHTML='<div class="card"><h2>暫停中</h2><div class="row"><button class="big" data-a="resume">繼續</button><button data-a="menu">回主選單</button></div></div>'}
+ if(m==='quiz'){const c=G.cur,q=Q[c.i],d=c.pick!==null;ui.className='quiz';
+  ui.innerHTML=`<div class="card"><p class="tag">補充彈藥：${TOP[q[0]]}，${q[1]}</p>${q[2]?`<p class="pass" lang="en">${esc(q[2])}</p>`:''}<p class="ask" lang="en">${esc(q[3])}</p><div class="opts" lang="en">${c.o.map(i=>`<button data-o="${i}" ${d?'disabled':''} class="${d?i===0?'y':i===c.pick?'n':'':''}">${esc(q[4][i])}</button>`).join('')}</div>${d?`<div class="why" role="status"><b>${c.pick===0?'答對了！彈藥補滿，生命 +8，大招 +1。':'答錯了，只補 2 發。這題等一下會再出現。'}</b><br>${esc(q[5])}</div><button class="big" id="go" data-a="resume">回到戰場</button>`:''}</div>`}
+ if(m==='end'){ui.className='panel';ui.innerHTML=`<h2>${G.win?'勝利！錯字怪全部清光':'這場先到這裡，再挑戰一次'}</h2><p style="font-size:20px;margin-top:8px">答了 ${G.n} 題，答對 ${G.ok} 題${G.n?`，正確率 ${Math.round(G.ok/G.n*100)}%`:''}</p>${G.bad.length?`<h3 style="margin-top:20px">這場的錯題</h3><ul class="miss">${G.bad.map(i=>`<li><span lang="en">${esc(Q[i][3])}</span><br><b lang="en">${esc(Q[i][4][0])}</b><br>${esc(Q[i][5])}</li>`).join('')}</ul>`:''}<div class="row"><button class="big" data-a="start">再來一場</button><button data-a="menu">換角色或題型</button></div>`}}
+/* ---------- input ---------- */
+ui.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.h){S.hero=+d.h;save();menu()}else if(d.t){S.top=d.t;save();menu()}else if(d.o)answer(+d.o);
+ else if(d.a==='start')begin();else if(d.a==='resume')resume();else if(d.a==='menu'){G=null;show()}});
+$('pause').onclick=()=>{if(G&&G.mode==='play'){G.mode='pause';keys={};joy=null;show()}};
+$('fire').onpointerdown=()=>{held=true};for(const n of['pointerup','pointercancel','blur'])addEventListener(n,()=>{held=false});
+$('fire').onclick=()=>G&&shoot();$('sup').onclick=sup;
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!G)return;
+ if(G.mode==='play'){if(k===' '||k.startsWith('arrow'))e.preventDefault();if(k==='e'&&!e.repeat)sup();keys[k]=true}
+ else if(G.mode==='quiz'&&G.cur.pick===null&&'1234'.includes(k)&&k)answer(G.cur.o[k-1])});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});addEventListener('blur',()=>{keys={}});
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+cv.onpointerdown=e=>{if(!G||G.mode!=='play')return;if(e.pointerType==='mouse')shoot(pos(e));else if(!joy){joy={...pos(e),dx:0,dy:0,id:e.pointerId};cv.setPointerCapture(e.pointerId)}};
+cv.onpointermove=e=>{if(joy&&joy.id===e.pointerId){const q=pos(e),a=q.x-joy.x,b=q.y-joy.y,m=Math.max(46,Math.hypot(a,b));joy.dx=a/m;joy.dy=b/m}};
+cv.onpointerup=cv.onpointercancel=e=>{if(joy&&joy.id===e.pointerId)joy=null};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)$('pause').onclick()});
+const loop=n=>{const dt=Math.min(.033,(n-last)/1000||0);last=n;if(G&&G.mode==='play'){step(dt);if(G&&G.mode==='play')draw()}requestAnimationFrame(loop)};
+const start=d=>{try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}if(d&&d.S)S=d.S;if(d&&d.G){G=d.G;if(G.mode==='play')G.mode='pause'}show();requestAnimationFrame(loop)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,G}));hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>
